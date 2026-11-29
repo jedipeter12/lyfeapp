@@ -531,9 +531,18 @@ export default function VehiclesScreen() {
       ) : (
         <View style={styles.section}>
           <AppButton onPress={() => openEditor()}>New vehicle</AppButton>
+          {vehicles.isError && vehicles.data ? (
+            <FeedbackState
+              kind="error"
+              title="Could not refresh vehicles"
+              description="Showing the last loaded vehicles."
+              actionLabel="Retry"
+              onAction={() => void vehicles.refetch()}
+            />
+          ) : null}
           {vehicles.isPending ? (
             <FeedbackState kind="loading" title="Loading vehicles…" />
-          ) : vehicles.isError ? (
+          ) : vehicles.isError && !vehicles.data ? (
             <FeedbackState
               kind="error"
               title="Could not load vehicles"

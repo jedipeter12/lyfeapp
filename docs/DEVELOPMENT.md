@@ -139,6 +139,12 @@ Home shows up to five pending dated tasks, five future pending reminders for act
 
 Run `npm test -- --runTestsByPath src/lib/supabase/__tests__/dashboard.test.ts 'app/(tabs)/__tests__/home.test.tsx'` for owner scoping, preference writes, bounded ordering, and Home states.
 
+## L—35 network loss and cached reads
+
+The app keeps a memory-only, user-scoped read cache (30-second stale time, five-minute garbage collection). Previously loaded pages remain visible while disconnected, with a notice that their contents may be out of date. A page without cached data says it is waiting for connection instead of showing an indefinite loading spinner. When the device reconnects, invalidated queries refetch; a failed refresh of Home, Tasks, Pets, or Vehicles keeps the last loaded data visible and offers Retry. The cache is cleared on account change and does not survive an app restart. Writes are rejected before contacting Supabase when NetInfo reports no connection; there is no offline write queue. Forms retain unsaved input after a rejected write.
+
+Run `npm test -- --runTestsByPath src/components/ui/__tests__/networkFeedback.test.tsx src/lib/query/__tests__/networkRecovery.test.ts 'app/(tabs)/__tests__/home.test.tsx' 'app/(tabs)/__tests__/tasks.test.tsx' 'app/(tabs)/__tests__/pets.test.tsx' 'app/(tabs)/__tests__/vehicles.test.tsx'` for offline notices, cached reads, reconnect refetch, failed refreshes, and preserved drafts. Existing repository tests cover preflight write rejection for each module. Device validation should load each module online, disconnect, verify the notice and saved page, attempt to save a synthetic draft while offline and check that the draft remains, then reconnect and verify a fresh read. Do not submit that draft online unless using a disposable test account. A write already sent when a connection drops may have reached the server even if its response failed; check the list before retrying rather than assuming it was rejected.
+
 ## Security and privacy
 
 Never commit credentials or real personal information. `.gitignore` excludes common local secret files, but ignore rules are not a secret scanner. Inspect staged changes before committing. Enable GitHub secret scanning and dependency alerts in repository settings if available; those settings are outside the tracked repository and have not been verified here. `npm ci` currently reports moderate dependency advisories; assess those separately before adding an audit gate or upgrading Expo dependencies.

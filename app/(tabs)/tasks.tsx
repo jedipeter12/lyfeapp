@@ -698,9 +698,18 @@ export default function TasksScreen() {
               }),
             )}
           </View>
+          {tasks.isError && tasks.data ? (
+            <FeedbackState
+              kind="error"
+              title="Could not refresh tasks"
+              description="Showing the last loaded tasks."
+              actionLabel="Try again"
+              onAction={() => void tasks.refetch()}
+            />
+          ) : null}
           {tasks.isPending ? (
             <FeedbackState kind="loading" title="Loading tasks…" />
-          ) : tasks.isError ? (
+          ) : tasks.isError && !tasks.data ? (
             <FeedbackState
               kind="error"
               title="Could not load tasks"

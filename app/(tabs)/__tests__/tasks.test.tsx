@@ -1,5 +1,6 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import TasksScreen from "../tasks";
+import { OfflineWriteError } from "@/lib/supabase/repositories";
 
 const mockCreate = jest.fn();
 const mockUpdate = jest.fn();
@@ -187,4 +188,29 @@ it("opens the selected task's owner-scoped attachment view", async () => {
   expect(
     screen.getByRole("button", { name: `Attachments for ${task.title}` }),
   ).toBeTruthy();
+});
+
+it("retains cached tasks and offers retry after a failed refresh", async () => {
+  const retry = jest.fn();
+  mockList.mockReturnValue({ data: [task], isError: true, refetch: retry });
+  const screen = await render(<TasksScreen />);
+  expect(screen.getByText("Could not refresh tasks")).toBeTruthy();
+  expect(screen.getByText(task.title)).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+  expect(retry).toHaveBeenCalled();
+});
+
+it("keeps an unsaved task draft when a disconnected write is rejected", async () => {
+  mockCreate.mockRejectedValueOnce(new OfflineWriteError());
+  const screen = await render(<TasksScreen />);
+  await fireEvent.press(screen.getByRole("button", { name: "New task" }));
+  await fireEvent.changeText(screen.getByLabelText("Title"), "Pay bill");
+  await fireEvent.press(screen.getByRole("button", { name: "Save task" }));
+  await waitFor(() =>
+    expect(
+      screen.getByText("Connect to the internet before saving changes."),
+    ).toBeTruthy(),
+  );
+  expect(screen.getByLabelText("Title").props.value).toBe("Pay bill");
+  expect(screen.queryByText("Task saved.")).toBeNull();
 });

@@ -356,9 +356,18 @@ export default function PetsScreen() {
           >
             New pet
           </AppButton>
+          {pets.isError && pets.data ? (
+            <FeedbackState
+              kind="error"
+              title="Could not refresh pets"
+              description="Showing the last loaded pets."
+              actionLabel="Retry"
+              onAction={() => void pets.refetch()}
+            />
+          ) : null}
           {pets.isPending ? (
             <FeedbackState kind="loading" title="Loading pets…" />
-          ) : pets.isError ? (
+          ) : pets.isError && !pets.data ? (
             <FeedbackState
               kind="error"
               title="Could not load pets"

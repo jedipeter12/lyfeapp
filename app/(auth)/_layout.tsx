@@ -8,7 +8,11 @@ export default function AuthLayout() {
   if (loading)
     return (
       <AppScreen centered>
-        <FeedbackState kind="loading" title="Loading account…" />
+        <FeedbackState
+          kind="loading"
+          title="Loading account…"
+          networkDependent={false}
+        />
       </AppScreen>
     );
   if (session) return <Redirect href="/home" />;

@@ -73,9 +73,18 @@ export default function HomeScreen() {
       >
         Home
       </Text>
+      {preferences.isError && preferences.data ? (
+        <FeedbackState
+          kind="error"
+          title="Could not refresh module preferences"
+          description="Showing the last loaded settings."
+          actionLabel="Retry"
+          onAction={() => void preferences.refetch()}
+        />
+      ) : null}
       {preferences.isPending ? (
         <FeedbackState kind="loading" title="Loading module preferences…" />
-      ) : preferences.isError ? (
+      ) : preferences.isError && !preferences.data ? (
         <FeedbackState
           kind="error"
           title="Could not load module preferences"
@@ -107,9 +116,18 @@ export default function HomeScreen() {
         )
       )}
       {message ? <Text style={{ color: colors.error }}>{message}</Text> : null}
+      {dashboard.isError && dashboard.data ? (
+        <FeedbackState
+          kind="error"
+          title="Could not refresh overview"
+          description="Showing the last loaded information."
+          actionLabel="Retry"
+          onAction={() => void dashboard.refetch()}
+        />
+      ) : null}
       {dashboard.isPending ? (
         <FeedbackState kind="loading" title="Loading overview…" />
-      ) : dashboard.isError ? (
+      ) : dashboard.isError && !dashboard.data ? (
         <FeedbackState
           kind="error"
           title="Could not load overview"
