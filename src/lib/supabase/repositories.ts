@@ -56,9 +56,12 @@ import {
 } from "@/schemas/recurrence";
 import { reminderRow, type Reminder } from "@/schemas/reminders";
 
+export const offlineWriteMessage =
+  "Connect to the internet before saving changes.";
+
 export class OfflineWriteError extends Error {
   constructor() {
-    super("Connect to the internet before saving changes.");
+    super(offlineWriteMessage);
     this.name = "OfflineWriteError";
   }
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useClearOfflineWriteMessage } from "@/lib/query/useClearOfflineWriteMessage";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AppButton } from "@/components/ui/AppButton";
 import { AppScreen } from "@/components/ui/AppScreen";
@@ -66,6 +67,7 @@ export default function TasksScreen() {
     useState<EntityRow<"tasks"> | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  useClearOfflineWriteMessage(setMessage);
   const tasks = useTasksByCompletion(userId, filter, page);
   const rules = useTaskRecurrenceRules(
     userId,

@@ -1,6 +1,9 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { onlineManager } from "@tanstack/react-query";
 import TasksScreen from "../tasks";
 import { OfflineWriteError } from "@/lib/supabase/repositories";
+
+afterEach(() => onlineManager.setOnline(true));
 
 const mockCreate = jest.fn();
 const mockUpdate = jest.fn();
@@ -201,6 +204,7 @@ it("retains cached tasks and offers retry after a failed refresh", async () => {
 });
 
 it("keeps an unsaved task draft when a disconnected write is rejected", async () => {
+  onlineManager.setOnline(false);
   mockCreate.mockRejectedValueOnce(new OfflineWriteError());
   const screen = await render(<TasksScreen />);
   await fireEvent.press(screen.getByRole("button", { name: "New task" }));
@@ -213,4 +217,11 @@ it("keeps an unsaved task draft when a disconnected write is rejected", async ()
   );
   expect(screen.getByLabelText("Title").props.value).toBe("Pay bill");
   expect(screen.queryByText("Task saved.")).toBeNull();
+  onlineManager.setOnline(true);
+  await waitFor(() =>
+    expect(
+      screen.queryByText("Connect to the internet before saving changes."),
+    ).toBeNull(),
+  );
+  expect(screen.getByLabelText("Title").props.value).toBe("Pay bill");
 });

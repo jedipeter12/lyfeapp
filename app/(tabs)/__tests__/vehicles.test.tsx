@@ -1,6 +1,9 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { onlineManager } from "@tanstack/react-query";
 import VehiclesScreen from "../vehicles";
 import { OfflineWriteError } from "@/lib/supabase/repositories";
+
+afterEach(() => onlineManager.setOnline(true));
 
 const userId = "11111111-1111-4111-8111-111111111111";
 const vehicle = {
@@ -91,6 +94,7 @@ it("retains cached vehicles after a failed refresh", async () => {
 });
 
 it("keeps an unsaved vehicle draft when a disconnected write is rejected", async () => {
+  onlineManager.setOnline(false);
   mockCreate.mockRejectedValueOnce(new OfflineWriteError());
   const screen = await render(<VehiclesScreen />);
   await fireEvent.press(screen.getByRole("button", { name: "New vehicle" }));
@@ -105,6 +109,13 @@ it("keeps an unsaved vehicle draft when a disconnected write is rejected", async
   );
   expect(screen.getByLabelText("Model").props.value).toBe("Sedan");
   expect(screen.queryByText("Vehicle saved.")).toBeNull();
+  onlineManager.setOnline(true);
+  await waitFor(() =>
+    expect(
+      screen.queryByText("Connect to the internet before saving changes."),
+    ).toBeNull(),
+  );
+  expect(screen.getByLabelText("Model").props.value).toBe("Sedan");
 });
 
 it("corrects an existing service record", async () => {
