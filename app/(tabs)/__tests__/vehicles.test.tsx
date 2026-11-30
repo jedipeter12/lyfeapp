@@ -1,5 +1,9 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { onlineManager } from "@tanstack/react-query";
 import VehiclesScreen from "../vehicles";
+import { OfflineWriteError } from "@/lib/supabase/repositories";
+
+afterEach(() => onlineManager.setOnline(true));
 
 const userId = "11111111-1111-4111-8111-111111111111";
 const vehicle = {
@@ -17,6 +21,7 @@ const mockAddMileage = jest.fn();
 const mockAddService = jest.fn();
 const mockUpdateService = jest.fn();
 const mockCreateTask = jest.fn();
+const mockList = jest.fn();
 let mockServiceRows: Record<string, unknown>[] = [];
 
 jest.mock("@/lib/supabase/AuthProvider", () => ({
@@ -41,7 +46,7 @@ jest.mock("@/features/attachments/AttachmentSection", () => ({
       ),
 }));
 jest.mock("@/lib/query/entities", () => ({
-  useEntityList: () => ({ data: [vehicle], isPending: false, isError: false }),
+  useEntityList: () => mockList(),
   useVehicleMileage: () => ({ data: [], isPending: false, isError: false }),
   useVehicleServices: () => ({
     data: mockServiceRows,
@@ -59,6 +64,9 @@ jest.mock("@/lib/query/entities", () => ({
 }));
 
 beforeEach(() => {
+  mockList
+    .mockReset()
+    .mockReturnValue({ data: [vehicle], isPending: false, isError: false });
   mockCreate.mockReset().mockResolvedValue(vehicle);
   mockUpdate.mockReset().mockResolvedValue(vehicle);
   mockAddMileage.mockReset().mockResolvedValue({});
@@ -66,6 +74,48 @@ beforeEach(() => {
   mockUpdateService.mockReset().mockResolvedValue({});
   mockCreateTask.mockReset().mockResolvedValue({});
   mockServiceRows = [];
+});
+
+it("retains cached vehicles after a failed refresh", async () => {
+  const retry = jest.fn();
+  mockList.mockReturnValue({
+    data: [vehicle],
+    isPending: false,
+    isError: true,
+    refetch: retry,
+  });
+  const screen = await render(<VehiclesScreen />);
+  expect(screen.getByText("Could not refresh vehicles")).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "2021 Example Sedan 100 miles" }),
+  ).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Retry" }));
+  expect(retry).toHaveBeenCalled();
+});
+
+it("keeps an unsaved vehicle draft when a disconnected write is rejected", async () => {
+  onlineManager.setOnline(false);
+  mockCreate.mockRejectedValueOnce(new OfflineWriteError());
+  const screen = await render(<VehiclesScreen />);
+  await fireEvent.press(screen.getByRole("button", { name: "New vehicle" }));
+  await fireEvent.changeText(screen.getByLabelText("Year"), "2021");
+  await fireEvent.changeText(screen.getByLabelText("Make"), "Example");
+  await fireEvent.changeText(screen.getByLabelText("Model"), "Sedan");
+  await fireEvent.press(screen.getByRole("button", { name: "Save vehicle" }));
+  await waitFor(() =>
+    expect(
+      screen.getByText("Connect to the internet before saving changes."),
+    ).toBeTruthy(),
+  );
+  expect(screen.getByLabelText("Model").props.value).toBe("Sedan");
+  expect(screen.queryByText("Vehicle saved.")).toBeNull();
+  onlineManager.setOnline(true);
+  await waitFor(() =>
+    expect(
+      screen.queryByText("Connect to the internet before saving changes."),
+    ).toBeNull(),
+  );
+  expect(screen.getByLabelText("Model").props.value).toBe("Sedan");
 });
 
 it("corrects an existing service record", async () => {

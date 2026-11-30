@@ -1,11 +1,15 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { onlineManager } from "@tanstack/react-query";
 import HomeScreen from "../home";
+import { OfflineWriteError } from "@/lib/supabase/repositories";
 
 const userId = "11111111-1111-4111-8111-111111111111";
 const mockSetEnabled = jest.fn();
 const mockPush = jest.fn();
 const mockDashboard = jest.fn();
 const mockPreferences = jest.fn();
+
+afterEach(() => onlineManager.setOnline(true));
 
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock("@/lib/supabase/AuthProvider", () => ({
@@ -84,4 +88,35 @@ it("hides disabled module content and provides retry on load errors", async () =
   await screen.rerender(<HomeScreen />);
   await fireEvent.press(screen.getByRole("button", { name: "Retry" }));
   expect(refetch).toHaveBeenCalled();
+});
+
+it("keeps the cached overview visible when a refresh fails", async () => {
+  const retry = jest.fn();
+  const previous = mockDashboard();
+  mockDashboard.mockReturnValue({ ...previous, isError: true, refetch: retry });
+  const screen = await render(<HomeScreen />);
+  expect(screen.getByText("Could not refresh overview")).toBeTruthy();
+  expect(screen.getAllByText("Renew registration")).toHaveLength(2);
+  await fireEvent.press(screen.getByRole("button", { name: "Retry" }));
+  expect(retry).toHaveBeenCalled();
+});
+
+it("keeps a module enabled after a disconnected preference write is rejected", async () => {
+  onlineManager.setOnline(false);
+  mockSetEnabled.mockRejectedValueOnce(new OfflineWriteError());
+  const screen = await render(<HomeScreen />);
+  await fireEvent(screen.getByLabelText("Pets enabled"), "valueChange", false);
+  await waitFor(() =>
+    expect(
+      screen.getByText("Connect to the internet before saving changes."),
+    ).toBeTruthy(),
+  );
+  expect(screen.getByLabelText("Pets enabled").props.value).toBe(true);
+  onlineManager.setOnline(true);
+  await waitFor(() =>
+    expect(
+      screen.queryByText("Connect to the internet before saving changes."),
+    ).toBeNull(),
+  );
+  expect(screen.getByLabelText("Pets enabled").props.value).toBe(true);
 });

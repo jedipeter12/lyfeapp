@@ -15,7 +15,11 @@ export default function TabLayout() {
   if (loading)
     return (
       <AppScreen centered>
-        <FeedbackState kind="loading" title="Loading account…" />
+        <FeedbackState
+          kind="loading"
+          title="Loading account…"
+          networkDependent={false}
+        />
       </AppScreen>
     );
   if (!configured) return <Redirect href="/" />;

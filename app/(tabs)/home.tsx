@@ -9,6 +9,7 @@ import {
   useModulePreferences,
   useSetModuleEnabled,
 } from "@/lib/query/dashboard";
+import { useClearOfflineWriteMessage } from "@/lib/query/useClearOfflineWriteMessage";
 import { useAuth } from "@/lib/supabase/AuthProvider";
 import { OfflineWriteError } from "@/lib/supabase/repositories";
 import { type ModuleType } from "@/schemas/dashboard";
@@ -29,6 +30,7 @@ export default function HomeScreen() {
   const preferences = useModulePreferences(userId);
   const setModuleEnabled = useSetModuleEnabled(userId);
   const [message, setMessage] = useState("");
+  useClearOfflineWriteMessage(setMessage);
   const enabled = (module: ModuleType) =>
     preferences.data?.find((item) => item.module_type === module)?.enabled ??
     true;
@@ -73,9 +75,18 @@ export default function HomeScreen() {
       >
         Home
       </Text>
+      {preferences.isError && preferences.data ? (
+        <FeedbackState
+          kind="error"
+          title="Could not refresh module preferences"
+          description="Showing the last loaded settings."
+          actionLabel="Retry"
+          onAction={() => void preferences.refetch()}
+        />
+      ) : null}
       {preferences.isPending ? (
         <FeedbackState kind="loading" title="Loading module preferences…" />
-      ) : preferences.isError ? (
+      ) : preferences.isError && !preferences.data ? (
         <FeedbackState
           kind="error"
           title="Could not load module preferences"
@@ -107,9 +118,18 @@ export default function HomeScreen() {
         )
       )}
       {message ? <Text style={{ color: colors.error }}>{message}</Text> : null}
+      {dashboard.isError && dashboard.data ? (
+        <FeedbackState
+          kind="error"
+          title="Could not refresh overview"
+          description="Showing the last loaded information."
+          actionLabel="Retry"
+          onAction={() => void dashboard.refetch()}
+        />
+      ) : null}
       {dashboard.isPending ? (
         <FeedbackState kind="loading" title="Loading overview…" />
-      ) : dashboard.isError ? (
+      ) : dashboard.isError && !dashboard.data ? (
         <FeedbackState
           kind="error"
           title="Could not load overview"

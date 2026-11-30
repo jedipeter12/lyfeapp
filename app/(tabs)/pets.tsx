@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useClearOfflineWriteMessage } from "@/lib/query/useClearOfflineWriteMessage";
 import { StyleSheet, Text, View } from "react-native";
 import { AppButton } from "@/components/ui/AppButton";
 import { AppScreen } from "@/components/ui/AppScreen";
@@ -41,6 +42,7 @@ export default function PetsScreen() {
   const [weightPage, setWeightPage] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  useClearOfflineWriteMessage(setMessage);
   const pets = useEntityList("pets", userId, page);
   const weights = usePetWeights(userId, pet?.id, weightPage);
   const createPet = useCreateEntity("pets", userId);
@@ -356,9 +358,18 @@ export default function PetsScreen() {
           >
             New pet
           </AppButton>
+          {pets.isError && pets.data ? (
+            <FeedbackState
+              kind="error"
+              title="Could not refresh pets"
+              description="Showing the last loaded pets."
+              actionLabel="Retry"
+              onAction={() => void pets.refetch()}
+            />
+          ) : null}
           {pets.isPending ? (
             <FeedbackState kind="loading" title="Loading pets…" />
-          ) : pets.isError ? (
+          ) : pets.isError && !pets.data ? (
             <FeedbackState
               kind="error"
               title="Could not load pets"

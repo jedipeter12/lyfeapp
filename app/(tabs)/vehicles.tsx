@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useClearOfflineWriteMessage } from "@/lib/query/useClearOfflineWriteMessage";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AppButton } from "@/components/ui/AppButton";
 import { AppScreen } from "@/components/ui/AppScreen";
@@ -53,6 +54,7 @@ export default function VehiclesScreen() {
   const [maintenanceTitle, setMaintenanceTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  useClearOfflineWriteMessage(setMessage);
   const vehicles = useEntityList("vehicles", userId, page);
   const history = useVehicleMileage(userId, selected?.id, historyPage);
   const services = useVehicleServices(userId, selected?.id, servicePage);
@@ -531,9 +533,18 @@ export default function VehiclesScreen() {
       ) : (
         <View style={styles.section}>
           <AppButton onPress={() => openEditor()}>New vehicle</AppButton>
+          {vehicles.isError && vehicles.data ? (
+            <FeedbackState
+              kind="error"
+              title="Could not refresh vehicles"
+              description="Showing the last loaded vehicles."
+              actionLabel="Retry"
+              onAction={() => void vehicles.refetch()}
+            />
+          ) : null}
           {vehicles.isPending ? (
             <FeedbackState kind="loading" title="Loading vehicles…" />
-          ) : vehicles.isError ? (
+          ) : vehicles.isError && !vehicles.data ? (
             <FeedbackState
               kind="error"
               title="Could not load vehicles"

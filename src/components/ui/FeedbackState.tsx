@@ -1,5 +1,6 @@
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { spacing, useAppTheme } from "@/theme";
+import { useOnlineStatus } from "@/lib/query/useOnlineStatus";
 import { AppButton } from "./AppButton";
 
 type Props = {
@@ -8,6 +9,7 @@ type Props = {
   description?: string;
   actionLabel?: string;
   onAction?: () => void;
+  networkDependent?: boolean;
 };
 
 export function FeedbackState({
@@ -16,15 +18,19 @@ export function FeedbackState({
   description,
   actionLabel,
   onAction,
+  networkDependent = true,
 }: Props) {
   const { colors } = useAppTheme();
+  const online = useOnlineStatus();
+  const waitingForConnection =
+    kind === "loading" && networkDependent && !online;
   const foreground = kind === "error" ? colors.error : colors.text;
   return (
     <View
       accessibilityLiveRegion={kind === "empty" ? "none" : "polite"}
       style={styles.container}
     >
-      {kind === "loading" ? (
+      {kind === "loading" && !waitingForConnection ? (
         <ActivityIndicator
           accessibilityLabel="Loading"
           color={colors.primary}
@@ -34,11 +40,13 @@ export function FeedbackState({
         accessibilityRole={kind === "error" ? "alert" : "header"}
         style={[styles.title, { color: foreground }]}
       >
-        {title}
+        {waitingForConnection ? "Waiting for connection" : title}
       </Text>
-      {description ? (
+      {waitingForConnection || description ? (
         <Text style={[styles.description, { color: colors.muted }]}>
-          {description}
+          {waitingForConnection
+            ? "Reconnect to load this information."
+            : description}
         </Text>
       ) : null}
       {actionLabel && onAction ? (
